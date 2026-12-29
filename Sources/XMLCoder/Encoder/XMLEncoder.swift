@@ -350,13 +350,13 @@ open class XMLEncoder {
     ///
     /// - parameter value: The value to encode.
     /// - parameter withRootKey: the key used to wrap the encoded values. The
-    ///   default value is inferred from the name of the root type.
+    ///   default value is inferred from the root type after unwrapping optionals.
     /// - parameter rootAttributes: the list of attributes to be added to the root node
     /// - parameter header: the XML header to start the encoded data with.
     /// - returns: A new `Data` value containing the encoded XML data.
-    /// - throws: `EncodingError.invalidValue` if a non-conforming
-    /// floating-point value is encountered during encoding, and the encoding
-    /// strategy is `.throw`.
+    /// - throws: `EncodingError.invalidValue` if the top-level value cannot form
+    ///   an XML element or if a non-conforming floating-point value is encountered
+    ///   and the encoding strategy is `.throw`.
     /// - throws: An error if any value throws an error during encoding.
     open func encode<T: Encodable>(_ value: T,
                                    withRootKey rootKey: String? = nil,
@@ -372,7 +372,7 @@ open class XMLEncoder {
 
         let elementOrNone: XMLCoderElement?
 
-        let rootKey = rootKey ?? "\(T.self)".convert(for: keyEncodingStrategy)
+        let rootKey = rootKey ?? inferredRootKey(for: T.self)
 
         let isStringBoxCDATA = stringEncodingStrategy == .cdata
 
@@ -398,7 +398,7 @@ open class XMLEncoder {
                 attributes: attributes
             )
         } else {
-            fatalError("Unrecognized top-level element of type: \(type(of: topLevel))")
+            elementOrNone = nil
         }
 
         guard let element = elementOrNone else {
@@ -418,6 +418,13 @@ open class XMLEncoder {
             formatting: outputFormatting,
             indentation: prettyPrintIndentation
         ).data(using: .utf8, allowLossyConversion: true)!
+    }
+
+    private func inferredRootKey(for type: Any.Type) -> String {
+        if let optional = type as? AnyOptional.Type {
+            return inferredRootKey(for: optional.wrappedType)
+        }
+        return "\(type)".convert(for: keyEncodingStrategy)
     }
 
     // MARK: - TopLevelEncoder
