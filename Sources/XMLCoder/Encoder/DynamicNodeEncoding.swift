@@ -44,6 +44,12 @@ public protocol DynamicNodeEncoding: Encodable, Sendable {
     static func nodeEncoding(for key: CodingKey) -> XMLEncoder.NodeEncoding
 }
 
+extension Optional: DynamicNodeEncoding where Wrapped: DynamicNodeEncoding {
+    public static func nodeEncoding(for key: CodingKey) -> XMLEncoder.NodeEncoding {
+        return Wrapped.nodeEncoding(for: key)
+    }
+}
+
 extension Array: DynamicNodeEncoding where Element: DynamicNodeEncoding {
     public static func nodeEncoding(for key: CodingKey) -> XMLEncoder.NodeEncoding {
         return Element.nodeEncoding(for: key)

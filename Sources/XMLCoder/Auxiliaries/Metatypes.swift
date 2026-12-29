@@ -18,13 +18,17 @@ extension Array: XMLDecodableSequence {}
 
 extension Dictionary: XMLDecodableSequence {}
 
-/// Type-erased protocol helper for a metatype check in generic `decode`
-/// overload.
+/// Type-erased helper for recognizing optionals during encoding and decoding.
 protocol AnyOptional {
+    static var wrappedType: Any.Type { get }
     init()
 }
 
 extension Optional: AnyOptional {
+    static var wrappedType: Any.Type {
+        return Wrapped.self
+    }
+
     init() {
         self = nil
     }

@@ -309,4 +309,41 @@ final class DynamicNodeEncodingTest: XCTestCase {
         <Run version=\"1.8.0\" />
         """)
     }
+
+    func testOptionalRootEncoding() throws {
+        let run: SplitsData? = SplitsData(version: "1.8.0")
+        let data = try XMLEncoder().encode(run, withRootKey: "Run")
+
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), #"<Run version="1.8.0" />"#)
+    }
+
+    func testInferredRootKeyForNestedOptional() throws {
+        let run: SplitsData?? = SplitsData(version: "1.8.0")
+        let encoder = XMLEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let data = try encoder.encode(run)
+
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), #"<splits_data version="1.8.0" />"#)
+    }
+
+    func testNilRootThrowsInvalidValue() {
+        let run: SplitsData? = nil
+
+        XCTAssertThrowsError(try XMLEncoder().encode(run, withRootKey: "Run")) { error in
+            guard case EncodingError.invalidValue = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+        }
+    }
+
+    func testOptionalArrayElements() throws {
+        struct Runs: Encodable {
+            let run: [SplitsData?]
+        }
+
+        let runs = Runs(run: [SplitsData(version: "1.8.0"), nil])
+        let data = try XMLEncoder().encode(runs, withRootKey: "Runs")
+
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), #"<Runs><run version="1.8.0" /><run /></Runs>"#)
+    }
 }
