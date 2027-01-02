@@ -301,7 +301,14 @@ extension XMLKeyedDecodingContainer {
 
         let box: Box
         if key.isInlined {
-            box = container.typeErasedUnbox()
+            if type is XMLOptionalElementProtocol.Type {
+                let hasInlinedContent = container.withShared { keyedBox in
+                    !keyedBox.elements[""].isEmpty || !keyedBox.elements["#CDATA"].isEmpty
+                }
+                box = hasInlinedContent ? container.typeErasedUnbox() : NullBox()
+            } else {
+                box = container.typeErasedUnbox()
+            }
         } else {
             switch strategy(key) {
             case .attribute?:
@@ -338,6 +345,8 @@ extension XMLKeyedDecodingContainer {
             }
         } else if box.isNull, let type = type as? XMLOptionalAttributeProtocol.Type, let nullAttribute = type.init() as? T {
             value = nullAttribute
+        } else if box.isNull, let type = type as? XMLOptionalElementProtocol.Type, let nullElement = type.init() as? T {
+            value = nullElement
         } else {
             value = try decoder.unbox(box)
         }
@@ -371,6 +380,7 @@ extension XMLKeyedDecodingContainer {
     private func getElementBox<T: Decodable>(for type: T.Type, _ elements: [KeyedBox.Element], _ key: Key) throws -> Box {
         guard elements.isEmpty else { return elements }
         if type is AnyOptional.Type || type is XMLDecodableSequence.Type { return elements }
+        if type is XMLOptionalElementProtocol.Type { return NullBox() }
 
         throw DecodingError.keyNotFound(key, DecodingError.Context(
             codingPath: decoder.codingPath,
